@@ -136,6 +136,41 @@ import "@acme/polyfill";
   );
 });
 
+test("side-effect imports at the top stay first, in their original order", () => {
+  const src = `// must stay first
+import "@packages/setup";
+import "./globals";
+import b from "b";
+import "./styles.css";
+import react from "react";
+import "a-polyfill";
+`;
+  const expected = `// must stay first
+import "@packages/setup";
+
+import "./globals";
+
+import react from "react";
+import "a-polyfill";
+import b from "b";
+
+import "./styles.css";
+`;
+  assert.equal(run(src), expected);
+  assert.equal(run(expected), expected);
+});
+
+test("a file with only side-effect imports keeps its order", () => {
+  const src = `import "./z";\nimport "./a";\n`;
+  assert.equal(run(src), src);
+});
+
+test("a side-effect import that sorts to the top is stable on the next save", () => {
+  const once = run(`import z from "z";\nimport "a-polyfill";\n`);
+  assert.equal(once, `import "a-polyfill";\nimport z from "z";\n`);
+  assert.equal(run(once), once);
+});
+
 test("file header stays, attached and trailing comments travel", () => {
   const out = run(
     `// @ts-nocheck\nimport z from "z"; // last\n// keep with a\nimport a from "a";\n\nconst x = 1;\n`,

@@ -92,8 +92,8 @@ files. Problems such as an invalid `jsTsImports` config are written to the
 - Only the first uninterrupted block of `import` statements is handled. A
   non-import statement ends it.
 - **Side-effect imports** (`import "reflect-metadata"`, `import "./styles.css"`)
-  stay where they are. Imports above and below are sorted independently, each
-  run separated by a blank line.
+  at the top of the block stay there, in their original order, so they run
+  before everything else. Any others are sorted like the rest.
 - Comments directly above an import, and trailing comments on its line, travel
   with it. A comment block at the very top of the file (license,
   `// @ts-nocheck`) stays on top. A comment separated from the imports by blank
@@ -104,7 +104,8 @@ files. Problems such as an invalid `jsTsImports` config are written to the
   unchanged.
 - Reordering imports changes module evaluation order. That matters only for
   modules with import-time side effects imported by name (for example CSS
-  modules); use a bare side-effect import to pin the order.
+  modules). To run a module first, put a bare side-effect import of it at the
+  top.
 
 ## Development
 

@@ -16,6 +16,7 @@ interface Span {
 interface Item {
   text: string;
   spec: string;
+  sideEffect: boolean;
   start: number;
   end: number;
 }
@@ -111,6 +112,12 @@ function compareText(a: string, b: string): number {
 
 function renderGroups(items: Item[], m: Matchers, eol: string): string {
   const ranked = items.map((item) => ({ item, ...classify(item.spec, m) }));
+  // Side-effect imports at the top were put there to run first, so keep them.
+  const firstNamed = ranked.findIndex((r) => !r.item.sideEffect);
+  const pinned = ranked.splice(
+    0,
+    firstNamed === -1 ? ranked.length : firstNamed,
+  );
   ranked.sort(
     (a, b) =>
       a.rank - b.rank ||
@@ -119,7 +126,7 @@ function renderGroups(items: Item[], m: Matchers, eol: string): string {
   );
   const lines: string[] = [];
   let lastRank = -1;
-  for (const r of ranked) {
+  for (const r of [...pinned, ...ranked]) {
     if (lastRank !== -1 && r.rank !== lastRank) lines.push(""); // blank line between groups
     lines.push(r.item.text);
     lastRank = r.rank;
@@ -249,8 +256,8 @@ function sortSpecifiers(
  *
  * Rules
  *  - Only the first uninterrupted run of `import` statements is handled.
- *  - Side-effect imports (`import "x"`) act as barriers: they stay in place and
- *    the imports on either side are sorted independently.
+ *  - Side-effect imports (`import "x"`) at the top of the block stay there, in
+ *    their original order. Any others are sorted like the rest.
  *  - Comments directly above an import and same-line trailing comments move
  *    with it. A comment block at the very top of the file stays put.
  */
@@ -311,6 +318,7 @@ export function sortImports(
       text:
         code.slice(start, nodeStart) + sortedNode + code.slice(nodeEnd, end),
       spec: node.source.value,
+      sideEffect: node.specifiers.length === 0,
       start,
       end,
     });
